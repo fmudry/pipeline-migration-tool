@@ -151,6 +151,24 @@ Inside the sandbox, a migration script:
   `find`, `awk`, `grep` and `sed`.
 - has network access.
 
+### Test a migration script in the sandbox with `run-migration`
+
+`run-migration` runs a migration script on a pipeline file in the sandbox exactly as `migrate`
+does, whatever `PMT_SANDBOX` is set to. Task repositories use it to check their migration scripts
+before releasing them:
+
+```bash
+pmt run-migration task/hello/0.2/migrations/0.2.1.sh .tekton/component-pull-request.yaml
+```
+
+The script output is written to stdout. The exit status is the one of the script, except:
+
+- `1`: the script left no usable pipeline file (removed it or replaced it by a symlink), or exited
+  with `124` or `125` itself.
+- `124`: the script did not finish within `--timeout` seconds (default 600).
+- `125`: the sandbox cannot be used on this machine, e.g. `crun` is missing or user namespaces are
+  not allowed. This is not a problem of the script.
+
 ### Add a task to build pipeline with `add-task`
 
 Sub-command `add-task` provides rich options to add a task via bundle reference to build pipelines in local
