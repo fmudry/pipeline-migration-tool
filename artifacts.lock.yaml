@@ -1,0 +1,7 @@
+---
+metadata:
+  version: "1.0"
+artifacts:
+  - download_url: https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+    checksum: sha256:129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+    filename: yq_linux_amd64
