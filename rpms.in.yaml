@@ -1,0 +1,34 @@
+contentOrigin:
+  repos:
+    - repoid: ubi-10-for-$basearch-baseos-rpms
+      baseurl: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/$basearch/baseos/os
+    - repoid: ubi-10-for-$basearch-baseos-source-rpms
+      baseurl: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/$basearch/baseos/source/SRPMS
+    - repoid: ubi-10-for-$basearch-appstream-rpms
+      baseurl: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/$basearch/appstream/os
+    - repoid: ubi-10-for-$basearch-appstream-source-rpms
+      baseurl: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi10/10/$basearch/appstream/source/SRPMS
+packages:
+  # runtime stage: python3 for pmt, tools for the migration scripts
+  - jq
+  - python3
+  - skopeo
+  # base and bash-build stages
+  - autoconf
+  - gcc
+  - gnupg2
+  - make
+  - ncurses-devel
+  - rpm-build
+  - redhat-rpm-config
+# bash is already in the base image. Listing it puts its SRPM, which the bash-build stage builds
+# from, into the lock file.
+reinstallPackages:
+  - bash
+installWeakDeps: false
+arches:
+  - x86_64
+context:
+  containerfile:
+    file: Dockerfile
+    stageName: runtime
