@@ -1631,3 +1631,49 @@ def test_is_allowed_image_repo(image_repo, allowlist, expected):
     from pipeline_migration.actions.migrate.main import is_allowed_image_repo
 
     assert is_allowed_image_repo(image_repo, allowlist) == expected
+
+
+def test_migration_image_tag_like_pattern_has_no_sql_wildcards():
+    # Quay escapes "%" and "_" in the "like:" tag filter, so a pattern relying on them as
+    # wildcards matches nothing and all migration images are silently ignored.
+    assert "%" not in MIGRATION_IMAGE_TAG_LIKE_PATTERN
+    assert "_" not in MIGRATION_IMAGE_TAG_LIKE_PATTERN
+
+
+@responses.activate
+@pytest.mark.parametrize(
+    "tags,expected",
+    [
+        pytest.param(
+            [{"name": f"migration-0.4.3-{generate_sha256sum()}-1786457984"}],
+            True,
+            id="migration-image-tag-exists",
+        ),
+        pytest.param(
+            [{"name": "pre-migration-0.1"}, {"name": f"Migration-0.2-{generate_sha256sum()}-1"}],
+            False,
+            id="only-tags-not-matching-migration-image-tag-format",
+        ),
+        pytest.param([], False, id="no-tags"),
+    ],
+)
+def test_has_migration_image(tags, expected):
+    from pipeline_migration.actions.migrate.main import has_migration_image
+
+    c = Container(TASK_BUNDLE_CLONE)
+    responses.get(
+        f"https://quay.io/api/v1/repository/{c.api_prefix}/tag/",
+        json={"tags": tags, "page": 1, "has_additional": False},
+        match=[
+            matchers.query_param_matcher(
+                {
+                    "page": "1",
+                    "onlyActiveTags": "true",
+                    "filter_tag_name": "like:" + MIGRATION_IMAGE_TAG_LIKE_PATTERN,
+                    "limit": "10",
+                },
+            )
+        ],
+    )
+
+    assert has_migration_image(TASK_BUNDLE_CLONE) is expected
