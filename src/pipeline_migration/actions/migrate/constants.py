@@ -63,7 +63,10 @@ MIGRATION_IMAGE_TAG_REGEX: Final = re.compile(
     "$"
 )
 
-MIGRATION_IMAGE_TAG_LIKE_PATTERN: Final = r"migration-%.%-%-%"
+# Quay's "like:" tag filter is a case-insensitive substring match that escapes the SQL LIKE
+# wildcards "%" and "_", i.e. they match only themselves. Therefore, only a plain substring works
+# here. Every returned tag must be validated by MIGRATION_IMAGE_TAG_REGEX.
+MIGRATION_IMAGE_TAG_LIKE_PATTERN: Final = "migration-"
 
 # Match pipeline-migration-tool CLI commands modifying pipelines with minimal diffs, i.e. through
 # the yamleditor module instead of regenerating the whole document (e.g. by "yq -i").
