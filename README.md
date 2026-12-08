@@ -122,6 +122,36 @@ pmt migrate -u '<upgrades>' --allowlist 'quay.io/konflux-ci/tekton-catalog/task-
 > Use `*` to match a single path segment (e.g. `quay.io/konflux-ci/tekton-catalog/*`).
 > A pattern without wildcards matches only the exact image repository name.
 
+### Migration script sandbox
+
+Migration scripts are downloaded from registries. They are normally trusted, but a compromised or
+buggy script must not be able to harm the host, so `migrate` runs each one in a rootless `crun`
+container built from the runner image, which is the PMT image built from the `Dockerfile`. The
+environment variable `PMT_SANDBOX` selects the policy:
+
+- `auto` (default): use the sandbox when `crun` and `crane` are installed, otherwise warn and run
+  the scripts directly on the host. For now, the same happens when a sandbox container cannot be
+  started (e.g. unprivileged user namespaces denied), until every host running `pmt` allows it.
+- `on`: require the sandbox.
+- `off`: never use the sandbox.
+
+`PMT_RUNNER_IMAGE` overrides the runner image, which defaults to the image of the running
+`pmt` version.
+
+Inside the sandbox, a migration script:
+
+- runs as `bash <script> <pipeline file>`. The pipeline file is a copy in a private, writable work
+  directory, which is also the working directory. The original file is updated only when the
+  script succeeds, and only with a regular file.
+- sees only `PATH`, `HOME`, `PMT_API_VERSION` and `PMT_IN_MIGRATION` in its environment, as
+  set by `pmt migrate`.
+- has no `/proc`, so `/proc/self/...`, `/dev/stdin` and `/dev/fd/...` do not exist. Bash process
+  substitution `<(...)` works.
+- can write only to the work directory, `/tmp` and `HOME`.
+- can use only the tools of the runner image: `bash`, `pmt`, `yq`, `jq`, `python3`, coreutils,
+  `find`, `awk`, `grep` and `sed`.
+- has network access.
+
 ### Add a task to build pipeline with `add-task`
 
 Sub-command `add-task` provides rich options to add a task via bundle reference to build pipelines in local

@@ -3,3 +3,7 @@ class SandboxError(Exception):
 
     This is an infrastructure failure, unrelated to any particular migration script.
     """
+
+
+class ContainerStartError(SandboxError):
+    """A sandbox container cannot be started on this host, e.g. user namespaces are denied."""

@@ -15,3 +15,8 @@ def temp_dir(tmp_path, monkeypatch) -> Path:
     monkeypatch.setattr(tempfile, "tempdir", str(path))
     monkeypatch.setenv(sandbox.RUNNER_IMAGE_ENV, RUNNER_IMAGE)
     return path
+
+
+@pytest.fixture
+def tools_installed(monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda tool: f"/usr/bin/{tool}")
