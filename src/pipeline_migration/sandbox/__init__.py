@@ -7,6 +7,7 @@ script inside a rootless OCI container built from the runner image, which is the
 Modules:
 
 - ``image``: the runner image reference.
+- ``cache``: the per-user cache directory of the runner rootfs.
 """
 
 from pipeline_migration.sandbox.errors import SandboxError
