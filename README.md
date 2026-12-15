@@ -427,6 +427,33 @@ PMT_API_VERSION=2 pmt task -f "$pipeline_file" -n clair-scan remove-matrix
 
 To remove a single matrix parameter, use `remove-matrix-param` instead.
 
+##### remove
+
+Remove a task from the pipeline, whether it is in `tasks` or `finally`. An emptied `finally` is
+removed as a whole. If the task does not exist, a warning is logged and the file is left
+unchanged.
+
+```bash
+PMT_API_VERSION=2 pmt task -f "$pipeline_file" -n clair-scan remove
+```
+
+> [!IMPORTANT]
+> References to the removed task are not modified. The migration script must handle them,
+> together with the task order they define:
+>
+> * `runAfter` of other tasks, which Tekton rejects if the task no longer exists.
+> * `$(tasks.clair-scan.results.REPORT)` in params or when expressions, and
+>   `$(tasks.clair-scan.status)` in `finally` tasks.
+> * The order inherited through the removed task. E.g. when C runs after B and B runs after A,
+>   removing B drops the A-then-C order, whether B followed A via `runAfter` or via references to
+>   A's results. Decide whether C should now run after A.
+>
+> `pmt` logs a warning when any such reference remains.
+
+> [!NOTE]
+> While writing a migration script, you might want to clean up references and then remove a task. 
+> This way, you can look for warnings and clean up any remaning references.
+
 ## Development environment management
 
 * Create a virtual environment: `make venv/create`
