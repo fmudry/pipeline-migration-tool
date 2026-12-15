@@ -340,16 +340,18 @@ def register_operations(subparser_mod, api_version: ApiVersion) -> None:
     subparser_remove_param.set_defaults(action=action_remove_param)
 
     # matrix-add-param
-    subparser_add_param = subparser_mod.add_parser(
+    subparser_matrix_add_param = subparser_mod.add_parser(
         operation_name("matrix-add-param"),
         help="Add the specified parameter to a task matrix. If parameter already exists, "
         "it updates the value.",
     )
-    subparser_add_param.add_argument("param_name", help="parameter name", metavar="PARAM-NAME")
-    subparser_add_param.add_argument(
+    subparser_matrix_add_param.add_argument(
+        "param_name", help="parameter name", metavar="PARAM-NAME"
+    )
+    subparser_matrix_add_param.add_argument(
         "param_value", nargs="+", help="parameter values", metavar="PARAM-VALUE"
     )
-    subparser_add_param.add_argument(
+    subparser_matrix_add_param.add_argument(
         "-t",
         "--type",
         dest="param_type",
@@ -358,7 +360,7 @@ def register_operations(subparser_mod, api_version: ApiVersion) -> None:
         choices=list(ParamType),
         default=ParamType.string,
     )
-    subparser_add_param.set_defaults(action=action_matrix_add_param)
+    subparser_matrix_add_param.set_defaults(action=action_matrix_add_param)
 
     # matrix-remove-param
     subparser_remove_param = subparser_mod.add_parser(
@@ -369,8 +371,9 @@ def register_operations(subparser_mod, api_version: ApiVersion) -> None:
 
     subparser_remove_param.set_defaults(action=action_matrix_remove_param)
 
-    # remove-matrix, new in API v2
+    # Functionality new in API v2
     if api_version >= ApiVersion.V2:
+        # remove-matrix
         subparser_remove_matrix = subparser_mod.add_parser(
             "remove-matrix",
             help="Remove the whole matrix from a task.",
