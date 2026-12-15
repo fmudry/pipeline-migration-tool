@@ -293,6 +293,69 @@ class TestModTaskAddParamOperation:
         assert op.task_name == "clone"
         assert op.param_name == "timeout"
         assert op.param_value == "30m"
+        assert op.if_not_exists is False
+
+    @pytest.mark.parametrize(
+        "param_value",
+        [
+            pytest.param("https://github.com/new/repo", id="different-value"),
+            pytest.param("https://github.com/example/repo", id="same-value"),
+            pytest.param(["a", "b"], id="different-type"),
+        ],
+    )
+    def test_if_not_exists_keeps_existing_param(self, param_value, pipeline_yaml_file, caplog):
+        """An existing param is left unchanged, whatever its value"""
+        origin_content = read_file_content(pipeline_yaml_file)
+        op = ModTaskAddParamOperation("clone", "url", param_value, if_not_exists=True)
+        loaded_doc = load_yaml(pipeline_yaml_file)
+        style = YAMLStyle.detect(pipeline_yaml_file)
+
+        with caplog.at_level(logging.INFO):
+            result = op._do_action(
+                loaded_doc["spec"]["tasks"], ["spec", "tasks"], pipeline_yaml_file, style
+            )
+
+        assert result is False
+        assert read_file_content(pipeline_yaml_file) == origin_content
+        assert "param 'url' already exists, leaving it unchanged" in caplog.text
+
+    def test_if_not_exists_adds_missing_param(self, pipeline_yaml_file):
+        """A missing param is added as without the flag"""
+        expected_file = pipeline_yaml_file.with_suffix(".expected.yaml")
+        expected_file.write_text(read_file_content(pipeline_yaml_file))
+        ModTaskAddParamOperation("clone", "timeout", "30m").handle(str(expected_file))
+
+        op = ModTaskAddParamOperation("clone", "timeout", "30m", if_not_exists=True)
+        op.handle(str(pipeline_yaml_file))
+
+        assert read_file_content(pipeline_yaml_file) == read_file_content(expected_file)
+        assert "- name: timeout" in read_file_content(pipeline_yaml_file)
+
+    def test_if_not_exists_creates_params(self, pipeline_yaml_file):
+        """The params attribute is created for a task without one"""
+        op = ModTaskAddParamOperation("test-task", "timeout", "30m", if_not_exists=True)
+        op.handle(str(pipeline_yaml_file))
+
+        task = load_yaml(pipeline_yaml_file)["spec"]["tasks"][2]
+        assert task["params"] == [{"name": "timeout", "value": "30m"}]
+
+    @pytest.mark.parametrize(
+        "yaml_file_fixture",
+        ["pipeline_finally_yaml_file", "pipeline_run_yaml_file", "pipeline_run_finally_yaml_file"],
+    )
+    def test_if_not_exists_in_other_kinds_and_sections(self, yaml_file_fixture, request):
+        """An existing param is kept and a missing one added in finally and PipelineRun"""
+        yaml_file = request.getfixturevalue(yaml_file_fixture)
+        origin_content = read_file_content(yaml_file)
+
+        ModTaskAddParamOperation("clone", "url", "new", if_not_exists=True).handle(str(yaml_file))
+        assert read_file_content(yaml_file) == origin_content
+
+        ModTaskAddParamOperation("clone", "timeout", "30m", if_not_exists=True).handle(
+            str(yaml_file)
+        )
+        assert read_file_content(yaml_file) != origin_content
+        assert "- name: timeout" in read_file_content(yaml_file)
 
     def test_add_param_to_existing_params_list(self, pipeline_yaml_file):
         """Test adding a parameter to a task that already has parameters."""

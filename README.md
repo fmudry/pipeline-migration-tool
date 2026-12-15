@@ -454,6 +454,15 @@ PMT_API_VERSION=2 pmt task -f "$pipeline_file" -n clair-scan remove
 > While writing a migration script, you might want to clean up references and then remove a task. 
 > This way, you can look for warnings and clean up any remaning references.
 
+##### add-param --if-not-exists
+
+By default, `add-param` updates the value of an existing parameter. With `--if-not-exists`, the
+parameter is added only if it does not exist yet, and an existing one is left unchanged.
+
+```bash
+PMT_API_VERSION=2 pmt task -f "$pipeline_file" -n clone add-param --if-not-exists depth 1
+```
+
 ## Development environment management
 
 * Create a virtual environment: `make venv/create`

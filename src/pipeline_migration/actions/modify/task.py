@@ -74,7 +74,7 @@ SUBCMD_DESCRIPTION_TEMPLATE: Final = """\
     {{pmt --dry-run}} {{-n}}push-dockerfile remove-param old-param
 
 * Supported task operations:
-{{add-task-op}}   - add-param: adds a new param to the task (or updates existing)
+{{add-task-op}}   - add-param: adds a new param to the task (or updates existing{{if-not-exists}})
    - remove-param: removes the specified param from the task
    - matrix-add-param: adds a new matrix param to the task (or updates existing)
    - matrix-remove-param: removes the specified matrix param from the task
@@ -107,6 +107,7 @@ Usage patterns:
     "{{remove-op}}": """\
    - remove: removes the task from the pipeline (references to it, e.g. in runAfter, are kept)
 """,
+    "{{if-not-exists}}": ", unless --if-not-exists is given",
     "{{remove-task}}": """\
 * Remove a task from pipelines within relative .tekton/ directory:
 
@@ -384,6 +385,15 @@ def register_operations(subparser_mod, api_version: ApiVersion) -> None:
 
     # Functionality new in API v2
     if api_version >= ApiVersion.V2:
+        # add-param --if-not-exists
+        subparser_add_param.add_argument(
+            "--if-not-exists",
+            action="store_true",
+            dest="if_not_exists",
+            help="Add the parameter only if it does not exist. An existing parameter is left "
+            "unchanged.",
+        )
+
         # remove-matrix
         subparser_remove_matrix = subparser_mod.add_parser(
             "remove-matrix",
@@ -447,10 +457,12 @@ class ModTaskAddParamOperation(TaskBase):
         task_name: str,
         param_name: str,
         param_value: str | list[str],
+        if_not_exists: bool = False,
     ) -> None:
         super().__init__(task_name)
         self.param_name = param_name
         self.param_value = param_value
+        self.if_not_exists = if_not_exists
 
     def _do_action(
         self, tasks: CommentedSeq, path_prefix: YAMLPath, pipeline_file: FilePath, style: YAMLStyle
@@ -458,7 +470,8 @@ class ModTaskAddParamOperation(TaskBase):
         """Private function that adds parameter into task if needed (or create the whole params
         section if missing)
 
-        If parameter with the same value exist, this is a no-op
+        If parameter with the same value exist, this is a no-op. If if_not_exists is set, an
+        existing parameter is left unchanged regardless of its value.
 
         Given the tasks are located in different locations in pipeline VS pipelineRun objects,
         we need path_prefix consisting of path to the tasks in yaml
@@ -493,6 +506,14 @@ class ModTaskAddParamOperation(TaskBase):
             path.append("params")
             for index_param, param in enumerate(task["params"]):
                 if param["name"] == self.param_name:
+                    if self.if_not_exists:
+                        logger.info(
+                            "task '%s' in '%s': param '%s' already exists, leaving it unchanged",
+                            self.task_name,
+                            pipeline_file,
+                            self.param_name,
+                        )
+                        return False
                     path.append(index_param)
                     if (
                         param["value"] is None
@@ -558,7 +579,9 @@ def action_add_param(args) -> None:
             raise RuntimeError("Param value must be only one item with string type")
         value = value[0]  # extract value when type is string
 
-    op = ModTaskAddParamOperation(args.task_name, args.param_name, value)
+    # --if-not-exists is registered only in API v2
+    if_not_exists = getattr(args, "if_not_exists", False)
+    op = ModTaskAddParamOperation(args.task_name, args.param_name, value, if_not_exists)
     run_modify(op, args)
 
 
