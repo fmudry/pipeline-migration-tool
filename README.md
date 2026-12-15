@@ -530,6 +530,14 @@ can pick it up. Version `0.4.2` is used as an example.
    an image in the [quay.io repository](https://quay.io/repository/konflux-ci/pipeline-migration-tool-runner?tab=tags).
 5. Wait until the image for the new version is present in the Quay repository linked above
    before publishing the GitHub release.
+
+> [!WARNING]
+> Do not publish the GitHub release before the runner image for the new version is released.
+> pipeline-migration-tool pulls the runner image tagged with its own version
+> (`quay.io/konflux-ci/pipeline-migration-tool-runner:<version>`) to run migration scripts.
+> If MintMaker picks up a release whose runner image does not exist, pulling the image fails
+> and migrations cannot be applied.
+
 6. Go to the
    [new GitHub release page](https://github.com/konflux-ci/pipeline-migration-tool/releases/new).
 7. Create a tag in the form `v{version}`, such as `v0.4.2`, and ensure the target is `main`.
